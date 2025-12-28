@@ -1,0 +1,2779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEXUS AI | Intelligent Robotic Assistant</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        :root {
+            --bg-color: #0a0a0a;
+            --bg-secondary: #151515;
+            --border-color: #222222;
+            --glass: rgba(255, 255, 255, 0.05);
+            --glass-dark: rgba(0, 0, 0, 0.7);
+            --easing: cubic-bezier(0.16, 1, 0.3, 1);
+            --accent: #FF4D00;
+            --accent-light: #FF6B2B;
+            --accent-dark: #CC3E00;
+            --success: #00FF88;
+            --warning: #FFAA00;
+            --info: #4D8AFF;
+            --error: #FF4D4D;
+            --text-primary: #FFFFFF;
+            --text-secondary: #AAAAAA;
+            --text-tertiary: #666666;
+            --card-bg: #1A1A1A;
+            --shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            --shadow-accent: 0 10px 30px rgba(255, 77, 0, 0.2);
+        }
+
+        [data-theme="light"] {
+            --bg-color: #f5f7fa;
+            --bg-secondary: #ffffff;
+            --border-color: #e1e5eb;
+            --glass: rgba(255, 255, 255, 0.7);
+            --glass-dark: rgba(255, 255, 255, 0.9);
+            --text-primary: #1a1a1a;
+            --text-secondary: #555555;
+            --text-tertiary: #888888;
+            --card-bg: #ffffff;
+            --shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            --shadow-accent: 0 10px 30px rgba(255, 77, 0, 0.15);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        html {
+            scroll-behavior: smooth;
+        }
+        
+        body {
+            background-color: var(--bg-color);
+            font-family: 'Inter', sans-serif;
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            transition: background-color 0.5s var(--easing), color 0.5s var(--easing);
+        }
+
+        h1, h2, h3, h4, .logo, .nav-logo {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: var(--bg-secondary);
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: var(--accent);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-light);
+        }
+
+        /* Loading Screen */
+        .loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-color);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.8s var(--easing), visibility 0.8s var(--easing);
+        }
+
+        .loading-screen.hidden {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .loading-robot {
+            width: 120px;
+            height: 120px;
+            position: relative;
+            margin-bottom: 30px;
+        }
+
+        .loading-robot::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: 4px solid transparent;
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            color: var(--accent);
+            margin-top: 20px;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+
+        /* Header & Navigation */
+        header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 1000;
+            background: var(--glass-dark);
+            backdrop-filter: blur(15px);
+            border-bottom: 1px solid var(--border-color);
+            transition: all 0.5s var(--easing);
+        }
+
+        .nav-logo {
+            font-size: 1.8rem;
+            background: linear-gradient(45deg, var(--accent), var(--accent-light));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            cursor: pointer;
+        }
+
+        .nav-logo span {
+            color: var(--text-primary);
+        }
+
+        .nav-menu {
+            display: flex;
+            gap: 30px;
+            align-items: center;
+        }
+
+        .nav-link {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.9rem;
+            transition: color 0.3s var(--easing);
+            position: relative;
+        }
+
+        .nav-link:hover {
+            color: var(--accent);
+        }
+
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--accent);
+            transition: width 0.3s var(--easing);
+        }
+
+        .nav-link:hover::after {
+            width: 100%;
+        }
+
+        .nav-actions {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .theme-toggle, .user-btn, .notification-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--glass);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s var(--easing);
+        }
+
+        .theme-toggle:hover, .user-btn:hover, .notification-btn:hover {
+            background: var(--accent);
+            border-color: var(--accent);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-accent);
+        }
+
+        .login-btn {
+            padding: 10px 20px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s var(--easing);
+        }
+
+        .login-btn:hover {
+            background: var(--accent-light);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-accent);
+        }
+
+        .mobile-menu-btn {
+            display: none;
+            background: none;
+            border: none;
+            color: var(--text-primary);
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        /* Hero Section */
+        .hero {
+            padding: 180px 40px 100px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 60px;
+            align-items: center;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .hero-content h1 {
+            font-size: 3.5rem;
+            line-height: 1.1;
+            margin-bottom: 20px;
+            background: linear-gradient(45deg, var(--text-primary), var(--accent));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .hero-content p {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+
+        .hero-actions {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .btn-primary, .btn-secondary {
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.3s var(--easing);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border: none;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-light);
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-accent);
+        }
+
+        .btn-secondary {
+            background: var(--glass);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background: var(--glass-dark);
+            transform: translateY(-3px);
+            border-color: var(--accent);
+        }
+
+        .hero-stats {
+            display: flex;
+            gap: 30px;
+            margin-top: 40px;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.2rem;
+            color: var(--accent);
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        /* Enhanced Robot Model Container */
+        .robot-container {
+            position: relative;
+            width: 100%;
+            height: 500px;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: var(--shadow-accent);
+            background: linear-gradient(135deg, var(--bg-secondary), var(--card-bg));
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .robot-image-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .robot-main-image {
+            max-width: 90%;
+            max-height: 90%;
+            object-fit: contain;
+            filter: drop-shadow(0 0 30px rgba(255, 77, 0, 0.5));
+            transition: all 0.5s var(--easing);
+            animation: robotFloat 3s ease-in-out infinite;
+        }
+
+        @keyframes robotFloat {
+            0%, 100% { transform: translateY(0) rotate(-2deg); }
+            50% { transform: translateY(-20px) rotate(2deg); }
+        }
+
+        .robot-glow {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, rgba(255, 77, 0, 0.2) 0%, transparent 70%);
+            animation: glowPulse 3s infinite alternate;
+            pointer-events: none;
+        }
+
+        @keyframes glowPulse {
+            0% { opacity: 0.3; }
+            100% { opacity: 0.7; }
+        }
+
+        .robot-controls {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            z-index: 10;
+            background: var(--glass-dark);
+            padding: 10px 20px;
+            border-radius: 50px;
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-color);
+        }
+
+        .robot-btn {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: var(--glass);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s var(--easing);
+            font-size: 1.1rem;
+        }
+
+        .robot-btn:hover {
+            background: var(--accent);
+            border-color: var(--accent);
+            transform: scale(1.1);
+            box-shadow: 0 5px 15px rgba(255, 77, 0, 0.3);
+        }
+
+        .robot-info {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: var(--glass-dark);
+            padding: 10px 20px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-color);
+            max-width: 200px;
+        }
+
+        .robot-info h4 {
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+            color: var(--accent);
+        }
+
+        .robot-info p {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        /* Features Section */
+        .section {
+            padding: 100px 40px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .section-title {
+            text-align: center;
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+            color: var(--text-primary);
+        }
+
+        .section-subtitle {
+            text-align: center;
+            color: var(--text-secondary);
+            max-width: 700px;
+            margin: 0 auto 60px;
+            font-size: 1.1rem;
+            line-height: 1.6;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+        }
+
+        .feature-card {
+            background: var(--card-bg);
+            border-radius: 15px;
+            padding: 30px;
+            border: 1px solid var(--border-color);
+            transition: all 0.3s var(--easing);
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-10px);
+            border-color: var(--accent);
+            box-shadow: var(--shadow-accent);
+        }
+
+        .feature-icon {
+            width: 60px;
+            height: 60px;
+            background: var(--accent);
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 20px;
+            color: white;
+            font-size: 1.5rem;
+        }
+
+        .feature-title {
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+            color: var(--text-primary);
+        }
+
+        .feature-desc {
+            color: var(--text-secondary);
+            line-height: 1.6;
+            flex-grow: 1;
+        }
+
+        /* Chat Interface */
+        .chat-section {
+            background: var(--bg-secondary);
+            border-radius: 20px;
+            overflow: hidden;
+            margin-top: 40px;
+            box-shadow: var(--shadow);
+        }
+
+        .chat-header {
+            padding: 20px 30px;
+            background: var(--card-bg);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chat-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .chat-title i {
+            color: var(--accent);
+            font-size: 1.2rem;
+        }
+
+        .chat-modes {
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-mode-btn {
+            padding: 8px 15px;
+            background: var(--glass);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.3s var(--easing);
+        }
+
+        .chat-mode-btn.active {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+
+        .chat-container {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            height: 500px;
+        }
+
+        .chat-sidebar {
+            background: var(--card-bg);
+            border-right: 1px solid var(--border-color);
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .chat-history-title {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .chat-history-list {
+            list-style: none;
+        }
+
+        .chat-history-item {
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.3s var(--easing);
+            border: 1px solid transparent;
+        }
+
+        .chat-history-item:hover {
+            background: var(--glass);
+        }
+
+        .chat-history-item.active {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+
+        .chat-history-date {
+            font-size: 0.75rem;
+            color: var(--text-tertiary);
+            margin-top: 5px;
+        }
+
+        .chat-main {
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            position: relative;
+        }
+
+        .chat-messages {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .message {
+            max-width: 70%;
+            padding: 15px 20px;
+            border-radius: 18px;
+            line-height: 1.5;
+            position: relative;
+            animation: messageAppear 0.3s var(--easing);
+        }
+
+        @keyframes messageAppear {
+            0% { opacity: 0; transform: translateY(10px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user {
+            align-self: flex-end;
+            background: var(--accent);
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+
+        .message.ai {
+            align-self: flex-start;
+            background: var(--glass);
+            color: var(--text-primary);
+            border-bottom-left-radius: 5px;
+        }
+
+        .message-time {
+            font-size: 0.7rem;
+            opacity: 0.7;
+            margin-top: 5px;
+            text-align: right;
+        }
+
+        .chat-input-container {
+            display: flex;
+            gap: 10px;
+            padding: 15px;
+            background: var(--card-bg);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        .chat-input {
+            flex-grow: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            font-size: 0.95rem;
+            outline: none;
+            resize: none;
+            min-height: 24px;
+            max-height: 100px;
+        }
+
+        .chat-input::placeholder {
+            color: var(--text-tertiary);
+        }
+
+        .chat-input-actions {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+        }
+
+        .chat-action-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--glass);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s var(--easing);
+        }
+
+        .chat-action-btn:hover {
+            background: var(--accent);
+            border-color: var(--accent);
+            transform: scale(1.05);
+        }
+
+        .voice-btn.active {
+            background: var(--error);
+            border-color: var(--error);
+            animation: pulse 1.5s infinite;
+        }
+
+        /* Emotion Detection */
+        .emotion-detection {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--glass-dark);
+            padding: 8px 15px;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-color);
+        }
+
+        .emotion-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 0.8rem;
+        }
+
+        .emotion-happy {
+            background: #00C851;
+            color: white;
+        }
+
+        .emotion-neutral {
+            background: #FFAA00;
+            color: white;
+        }
+
+        .emotion-sad {
+            background: #FF4444;
+            color: white;
+        }
+
+        /* Dashboard */
+        .dashboard {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            gap: 30px;
+            min-height: 80vh;
+        }
+
+        .dashboard-sidebar {
+            background: var(--card-bg);
+            border-radius: 15px;
+            padding: 30px 20px;
+            border: 1px solid var(--border-color);
+        }
+
+        .dashboard-nav {
+            list-style: none;
+            margin-bottom: 40px;
+        }
+
+        .dashboard-nav-item {
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 5px;
+            cursor: pointer;
+            transition: all 0.3s var(--easing);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .dashboard-nav-item:hover {
+            background: var(--glass);
+        }
+
+        .dashboard-nav-item.active {
+            background: var(--accent);
+            color: white;
+        }
+
+        .user-profile {
+            text-align: center;
+            padding: 20px 0;
+            border-top: 1px solid var(--border-color);
+            margin-top: 20px;
+        }
+
+        .user-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: var(--accent);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.8rem;
+            color: white;
+            margin: 0 auto 15px;
+        }
+
+        .user-name {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .user-role {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            background: var(--glass);
+            padding: 3px 10px;
+            border-radius: 20px;
+            display: inline-block;
+        }
+
+        .dashboard-main {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .dashboard-card {
+            background: var(--card-bg);
+            border-radius: 15px;
+            padding: 25px;
+            border: 1px solid var(--border-color);
+            transition: all 0.3s var(--easing);
+        }
+
+        .dashboard-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent);
+            box-shadow: var(--shadow-accent);
+        }
+
+        .dashboard-card-title {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .dashboard-card-value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2rem;
+            color: var(--accent);
+            margin-bottom: 10px;
+        }
+
+        .dashboard-card-desc {
+            font-size: 0.85rem;
+            color: var(--text-tertiary);
+        }
+
+        /* Activity Chart */
+        .activity-chart {
+            background: var(--card-bg);
+            border-radius: 15px;
+            padding: 25px;
+            border: 1px solid var(--border-color);
+            height: 300px;
+        }
+
+        /* How It Works */
+        .steps-container {
+            display: flex;
+            flex-direction: column;
+            gap: 40px;
+            max-width: 800px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .steps-container::before {
+            content: '';
+            position: absolute;
+            left: 30px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: var(--accent);
+            opacity: 0.3;
+        }
+
+        .step {
+            display: flex;
+            gap: 30px;
+            position: relative;
+        }
+
+        .step-number {
+            width: 60px;
+            height: 60px;
+            background: var(--accent);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5rem;
+            flex-shrink: 0;
+            z-index: 1;
+        }
+
+        .step-content {
+            flex-grow: 1;
+            padding-top: 10px;
+        }
+
+        .step-title {
+            font-size: 1.4rem;
+            margin-bottom: 10px;
+            color: var(--text-primary);
+        }
+
+        .step-desc {
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        /* Use Cases */
+        .use-cases-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+        }
+
+        .use-case-card {
+            background: var(--card-bg);
+            border-radius: 15px;
+            padding: 30px;
+            border: 1px solid var(--border-color);
+            transition: all 0.3s var(--easing);
+            text-align: center;
+        }
+
+        .use-case-card:hover {
+            transform: translateY(-10px);
+            border-color: var(--accent);
+            box-shadow: var(--shadow-accent);
+        }
+
+        .use-case-icon {
+            width: 80px;
+            height: 80px;
+            background: var(--glass);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0 auto 20px;
+            font-size: 2rem;
+            color: var(--accent);
+        }
+
+        /* Testimonials */
+        .testimonials-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+        }
+
+        .testimonial-card {
+            background: var(--card-bg);
+            border-radius: 15px;
+            padding: 30px;
+            border: 1px solid var(--border-color);
+            transition: all 0.3s var(--easing);
+        }
+
+        .testimonial-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent);
+        }
+
+        .testimonial-text {
+            font-style: italic;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        .testimonial-author {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .author-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: var(--accent);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-weight: 600;
+        }
+
+        .author-info h4 {
+            font-size: 1rem;
+            margin-bottom: 5px;
+        }
+
+        .author-info p {
+            font-size: 0.85rem;
+            color: var(--text-tertiary);
+        }
+
+        /* Pricing */
+        .pricing-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+        }
+
+        .pricing-card {
+            background: var(--card-bg);
+            border-radius: 15px;
+            padding: 40px 30px;
+            border: 1px solid var(--border-color);
+            transition: all 0.3s var(--easing);
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .pricing-card:hover {
+            transform: translateY(-10px);
+            border-color: var(--accent);
+            box-shadow: var(--shadow-accent);
+        }
+
+        .pricing-card.featured {
+            background: linear-gradient(135deg, var(--accent-dark), var(--accent));
+            border-color: var(--accent);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .pricing-card.featured::before {
+            content: 'POPULAR';
+            position: absolute;
+            top: 20px;
+            right: -30px;
+            background: white;
+            color: var(--accent);
+            padding: 5px 30px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            transform: rotate(45deg);
+        }
+
+        .pricing-card.featured .pricing-price,
+        .pricing-card.featured .pricing-title,
+        .pricing-card.featured .pricing-feature {
+            color: white;
+        }
+
+        .pricing-title {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+        }
+
+        .pricing-price {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3rem;
+            color: var(--accent);
+            margin-bottom: 20px;
+        }
+
+        .pricing-period {
+            font-size: 1rem;
+            color: var(--text-tertiary);
+        }
+
+        .pricing-features {
+            list-style: none;
+            margin: 30px 0;
+            flex-grow: 1;
+        }
+
+        .pricing-feature {
+            padding: 10px 0;
+            color: var(--text-secondary);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .pricing-feature i {
+            color: var(--accent);
+        }
+
+        .pricing-card.featured .pricing-feature i {
+            color: white;
+        }
+
+        /* Footer */
+        footer {
+            background: var(--bg-secondary);
+            padding: 80px 40px 40px;
+            margin-top: 100px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .footer-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 40px;
+            max-width: 1400px;
+            margin: 0 auto 60px;
+        }
+
+        .footer-column h3 {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            color: var(--text-primary);
+        }
+
+        .footer-links {
+            list-style: none;
+        }
+
+        .footer-link {
+            margin-bottom: 12px;
+        }
+
+        .footer-link a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            transition: color 0.3s var(--easing);
+        }
+
+        .footer-link a:hover {
+            color: var(--accent);
+        }
+
+        .footer-bottom {
+            text-align: center;
+            padding-top: 40px;
+            border-top: 1px solid var(--border-color);
+            color: var(--text-tertiary);
+            font-size: 0.9rem;
+        }
+
+        /* Modal */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s var(--easing);
+        }
+
+        .modal.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            border: 1px solid var(--border-color);
+            transform: translateY(30px);
+            transition: transform 0.3s var(--easing);
+        }
+
+        .modal.active .modal-content {
+            transform: translateY(0);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .modal-title {
+            font-size: 1.5rem;
+            color: var(--text-primary);
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: color 0.3s var(--easing);
+        }
+
+        .modal-close:hover {
+            color: var(--accent);
+        }
+
+        /* Particle Background */
+        .particles-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .particle {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: var(--accent);
+            border-radius: 50%;
+            opacity: 0.3;
+            animation: particleFloat 15s infinite linear;
+        }
+
+        @keyframes particleFloat {
+            0% { transform: translateY(100vh) translateX(0); opacity: 0; }
+            10% { opacity: 0.5; }
+            90% { opacity: 0.5; }
+            100% { transform: translateY(-100px) translateX(100px); opacity: 0; }
+        }
+
+        /* Notifications */
+        .notification-container {
+            position: fixed;
+            top: 100px;
+            right: 20px;
+            z-index: 1001;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .notification {
+            background: var(--card-bg);
+            border-radius: 10px;
+            padding: 15px 20px;
+            border-left: 4px solid var(--accent);
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            max-width: 350px;
+            transform: translateX(400px);
+            transition: transform 0.3s var(--easing);
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--accent);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 1.2rem;
+        }
+
+        .notification-content h4 {
+            font-size: 0.95rem;
+            margin-bottom: 5px;
+        }
+
+        .notification-content p {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1200px) {
+            .hero {
+                grid-template-columns: 1fr;
+                text-align: center;
+            }
+            
+            .hero-stats {
+                justify-content: center;
+            }
+            
+            .chat-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .chat-sidebar {
+                display: none;
+            }
+        }
+
+        @media (max-width: 768px) {
+            header {
+                padding: 15px 20px;
+            }
+            
+            .nav-menu {
+                display: none;
+                position: absolute;
+                top: 100%;
+                left: 0;
+                width: 100%;
+                background: var(--card-bg);
+                flex-direction: column;
+                padding: 20px;
+                border-top: 1px solid var(--border-color);
+                box-shadow: var(--shadow);
+            }
+            
+            .nav-menu.active {
+                display: flex;
+            }
+            
+            .mobile-menu-btn {
+                display: block;
+            }
+            
+            .hero {
+                padding: 140px 20px 60px;
+            }
+            
+            .hero-content h1 {
+                font-size: 2.5rem;
+            }
+            
+            .section {
+                padding: 60px 20px;
+            }
+            
+            .section-title {
+                font-size: 2rem;
+            }
+            
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            
+            .dashboard-sidebar {
+                display: none;
+            }
+            
+            .robot-controls {
+                flex-wrap: wrap;
+                width: 90%;
+                justify-content: center;
+            }
+        }
+
+        /* Animation Classes */
+        .fade-in {
+            animation: fadeIn 0.8s var(--easing);
+        }
+
+        @keyframes fadeIn {
+            0% { opacity: 0; }
+            100% { opacity: 1; }
+        }
+
+        .slide-up {
+            animation: slideUp 0.8s var(--easing);
+        }
+
+        @keyframes slideUp {
+            0% { opacity: 0; transform: translateY(30px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Utility Classes */
+        .hidden {
+            display: none !important;
+        }
+
+        .text-accent {
+            color: var(--accent) !important;
+        }
+
+        .glass {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-color);
+        }
+
+        .ripple {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .ripple:after {
+            content: "";
+            background: rgba(255, 255, 255, 0.3);
+            display: block;
+            position: absolute;
+            border-radius: 50%;
+            padding-top: 240%;
+            padding-left: 240%;
+            margin-top: -120%;
+            margin-left: -120%;
+            opacity: 0;
+            transition: all 0.8s;
+        }
+
+        .ripple:active:after {
+            padding-top: 0;
+            padding-left: 0;
+            margin-top: 0;
+            margin-left: 0;
+            opacity: 1;
+            transition: 0s;
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div class="loading-screen" id="loadingScreen">
+        <div class="loading-robot"></div>
+        <div class="loading-text">INITIALIZING NEXUS AI...</div>
+    </div>
+
+    <!-- Particle Background -->
+    <div class="particles-container" id="particlesContainer"></div>
+
+    <!-- Notifications -->
+    <div class="notification-container" id="notificationContainer"></div>
+
+    <!-- Header -->
+    <header>
+        <div class="nav-logo">NEXUS<span>AI</span></div>
+        
+        <nav class="nav-menu" id="navMenu">
+            <a href="#hero" class="nav-link">Home</a>
+            <a href="#features" class="nav-link">Features</a>
+            <a href="#how-it-works" class="nav-link">How It Works</a>
+            <a href="#use-cases" class="nav-link">Use Cases</a>
+            <a href="#pricing" class="nav-link">Pricing</a>
+            <a href="#dashboard" class="nav-link">Dashboard</a>
+        </nav>
+        
+        <div class="nav-actions">
+            <button class="theme-toggle" id="themeToggle" title="Toggle theme">
+                <i class="fas fa-moon"></i>
+            </button>
+            
+            <button class="notification-btn" id="notificationBtn" title="Notifications">
+                <i class="fas fa-bell"></i>
+                <span class="notification-badge hidden" id="notificationBadge">3</span>
+            </button>
+            
+            <button class="user-btn" id="userBtn" title="Account">
+                <i class="fas fa-user"></i>
+            </button>
+            
+            <button class="login-btn" id="loginBtn">Login</button>
+            
+            <button class="mobile-menu-btn" id="mobileMenuBtn">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero" id="hero">
+        <div class="hero-content fade-in">
+            <h1>Intelligent Robotic Assistant Powered by AI</h1>
+            <p>Meet NEXUS AI – your personal robotic companion that understands, learns, and adapts to your needs. Experience the future of human-machine interaction with voice, emotion detection, and real-time assistance.</p>
+            
+            <div class="hero-actions">
+                <button class="btn-primary ripple" id="startChatBtn">
+                    <i class="fas fa-comment-dots"></i> Start Chat
+                </button>
+                <button class="btn-secondary ripple" id="tryDemoBtn">
+                    <i class="fas fa-play-circle"></i> Try Live Demo
+                </button>
+                <button class="btn-secondary ripple" id="watchVideoBtn">
+                    <i class="fas fa-play"></i> Watch Video
+                </button>
+            </div>
+            
+            <div class="hero-stats">
+                <div class="stat">
+                    <div class="stat-value" id="usersCount">10K+</div>
+                    <div class="stat-label">Active Users</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="languagesCount">50+</div>
+                    <div class="stat-label">Languages</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="accuracyCount">99%</div>
+                    <div class="stat-label">Accuracy</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="responseTime">0.2s</div>
+                    <div class="stat-label">Response Time</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Enhanced Robot Demo with Image -->
+        <div class="robot-container slide-up">
+            <div class="robot-info">
+                <h4>NEXUS AI ROBOT</h4>
+                <p>Advanced android with emotion recognition and natural language processing</p>
+            </div>
+            
+            <div class="robot-image-container">
+                <div class="robot-glow"></div>
+                <img src="https://static.vecteezy.com/system/resources/thumbnails/044/277/420/small/ai-android-robot-pointing-hand-at-front-on-isolated-transparent-background-png.png" 
+                     alt="NEXUS AI Robot" 
+                     class="robot-main-image"
+                     id="robotImage">
+            </div>
+            
+            <div class="robot-controls">
+                <button class="robot-btn" id="zoomInBtn" title="Zoom In">
+                    <i class="fas fa-search-plus"></i>
+                </button>
+                <button class="robot-btn" id="zoomOutBtn" title="Zoom Out">
+                    <i class="fas fa-search-minus"></i>
+                </button>
+                <button class="robot-btn" id="rotateLeftBtn" title="Rotate Left">
+                    <i class="fas fa-undo"></i>
+                </button>
+                <button class="robot-btn" id="rotateRightBtn" title="Rotate Right">
+                    <i class="fas fa-redo"></i>
+                </button>
+                <button class="robot-btn" id="animateRobotBtn" title="Animate">
+                    <i class="fas fa-play"></i>
+                </button>
+                <button class="robot-btn" id="interactRobotBtn" title="Interact">
+                    <i class="fas fa-hand-pointer"></i>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="section" id="features">
+        <h2 class="section-title">AI-Powered Features</h2>
+        <p class="section-subtitle">NEXUS AI combines cutting-edge technologies to deliver a seamless and intelligent interaction experience</p>
+        
+        <div class="features-grid">
+            <div class="feature-card slide-up" style="animation-delay: 0.1s">
+                <div class="feature-icon">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <h3 class="feature-title">AI Chatbot/Assistant</h3>
+                <p class="feature-desc">Real-time conversational AI with contextual understanding, memory, and personalized responses for natural human-like interaction.</p>
+            </div>
+            
+            <div class="feature-card slide-up" style="animation-delay: 0.2s">
+                <div class="feature-icon">
+                    <i class="fas fa-microphone"></i>
+                </div>
+                <h3 class="feature-title">Voice Interaction</h3>
+                <p class="feature-desc">Advanced speech-to-text and text-to-speech with natural language processing for hands-free control and conversation.</p>
+            </div>
+            
+            <div class="feature-card slide-up" style="animation-delay: 0.3s">
+                <div class="feature-icon">
+                    <i class="fas fa-brain"></i>
+                </div>
+                <h3 class="feature-title">Personalized Responses</h3>
+                <p class="feature-desc">Adaptive learning system that tailors responses based on user behavior, preferences, and interaction history.</p>
+            </div>
+            
+            <div class="feature-card slide-up" style="animation-delay: 0.4s">
+                <div class="feature-icon">
+                    <i class="fas fa-smile"></i>
+                </div>
+                <h3 class="feature-title">Emotion Detection</h3>
+                <p class="feature-desc">Real-time emotion recognition through text analysis and optional camera input for empathetic responses.</p>
+            </div>
+            
+            <div class="feature-card slide-up" style="animation-delay: 0.5s">
+                <div class="feature-icon">
+                    <i class="fas fa-lightbulb"></i>
+                </div>
+                <h3 class="feature-title">Recommendation System</h3>
+                <p class="feature-desc">Intelligent suggestions for actions, content, and solutions based on user needs and context.</p>
+            </div>
+            
+            <div class="feature-card slide-up" style="animation-delay: 0.6s">
+                <div class="feature-icon">
+                    <i class="fas fa-globe"></i>
+                </div>
+                <h3 class="feature-title">Multilingual Support</h3>
+                <p class="feature-desc">Auto-translation across 50+ languages with cultural context awareness for global accessibility.</p>
+            </div>
+        </div>
+        
+        <!-- Chat Interface -->
+        <div class="chat-section slide-up" id="chatSection" style="display: none;">
+            <div class="chat-header">
+                <div class="chat-title">
+                    <i class="fas fa-robot"></i>
+                    <h3>Chat with NEXUS AI</h3>
+                </div>
+                <div class="chat-modes">
+                    <button class="chat-mode-btn active" data-mode="text">Text</button>
+                    <button class="chat-mode-btn" data-mode="voice">Voice</button>
+                    <button class="chat-mode-btn" data-mode="video">Video</button>
+                </div>
+            </div>
+            
+            <div class="chat-container">
+                <div class="chat-sidebar">
+                    <h4 class="chat-history-title">Recent Conversations</h4>
+                    <ul class="chat-history-list" id="chatHistory">
+                        <li class="chat-history-item active">
+                            <div>Technical Support Query</div>
+                            <div class="chat-history-date">Today, 10:30 AM</div>
+                        </li>
+                        <li class="chat-history-item">
+                            <div>Language Translation Help</div>
+                            <div class="chat-history-date">Yesterday, 3:45 PM</div>
+                        </li>
+                        <li class="chat-history-item">
+                            <div>Recommendation Request</div>
+                            <div class="chat-history-date">Oct 12, 2:15 PM</div>
+                        </li>
+                    </ul>
+                </div>
+                
+                <div class="chat-main">
+                    <div class="emotion-detection">
+                        <div class="emotion-icon emotion-happy">
+                            <i class="fas fa-smile"></i>
+                        </div>
+                        <span>Emotion: Happy</span>
+                    </div>
+                    
+                    <div class="chat-messages" id="chatMessages">
+                        <div class="message ai">
+                            Hello! I'm NEXUS AI, your intelligent assistant. How can I help you today?
+                            <div class="message-time">10:30 AM</div>
+                        </div>
+                        <div class="message user">
+                            Can you help me translate this document to Spanish?
+                            <div class="message-time">10:31 AM</div>
+                        </div>
+                        <div class="message ai">
+                            Absolutely! I can translate text to Spanish with high accuracy. Please paste the text or upload the document.
+                            <div class="message-time">10:31 AM</div>
+                        </div>
+                    </div>
+                    
+                    <div class="chat-input-container">
+                        <textarea class="chat-input" id="chatInput" placeholder="Type your message here..."></textarea>
+                        <div class="chat-input-actions">
+                            <button class="chat-action-btn" id="attachBtn" title="Attach file">
+                                <i class="fas fa-paperclip"></i>
+                            </button>
+                            <button class="chat-action-btn" id="emotionBtn" title="Emotion detection">
+                                <i class="fas fa-smile"></i>
+                            </button>
+                            <button class="chat-action-btn" id="voiceBtn" title="Voice input">
+                                <i class="fas fa-microphone"></i>
+                            </button>
+                            <button class="chat-action-btn" id="sendBtn" title="Send message">
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- How It Works -->
+    <section class="section" id="how-it-works">
+        <h2 class="section-title">How It Works</h2>
+        <p class="section-subtitle">Simple steps to start interacting with your AI robotic assistant</p>
+        
+        <div class="steps-container">
+            <div class="step">
+                <div class="step-number">1</div>
+                <div class="step-content">
+                    <h3 class="step-title">Sign Up & Personalize</h3>
+                    <p class="step-desc">Create your account and customize your AI assistant with preferences, language, and interaction style.</p>
+                </div>
+            </div>
+            
+            <div class="step">
+                <div class="step-number">2</div>
+                <div class="step-content">
+                    <h3 class="step-title">Choose Interaction Mode</h3>
+                    <p class="step-desc">Select text, voice, or video chat based on your preference and current situation.</p>
+                </div>
+            </div>
+            
+            <div class="step">
+                <div class="step-number">3</div>
+                <div class="step-content">
+                    <h3 class="step-title">Start Conversing</h3>
+                    <p class="step-desc">Ask questions, request assistance, or just chat naturally. The AI adapts to your communication style.</p>
+                </div>
+            </div>
+            
+            <div class="step">
+                <div class="step-number">4</div>
+                <div class="step-content">
+                    <h3 class="step-title">Receive Intelligent Assistance</h3>
+                    <p class="step-desc">Get personalized responses, recommendations, and solutions based on context and your preferences.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Use Cases -->
+    <section class="section" id="use-cases">
+        <h2 class="section-title">Use Cases</h2>
+        <p class="section-subtitle">NEXUS AI transforms industries and enhances daily life across multiple domains</p>
+        
+        <div class="use-cases-grid">
+            <div class="use-case-card slide-up">
+                <div class="use-case-icon">
+                    <i class="fas fa-graduation-cap"></i>
+                </div>
+                <h3>Education</h3>
+                <p>Personalized tutoring, language learning, and interactive educational experiences.</p>
+            </div>
+            
+            <div class="use-case-card slide-up">
+                <div class="use-case-icon">
+                    <i class="fas fa-headset"></i>
+                </div>
+                <h3>Customer Support</h3>
+                <p>24/7 automated support with human-like interaction and problem-solving capabilities.</p>
+            </div>
+            
+            <div class="use-case-card slide-up">
+                <div class="use-case-icon">
+                    <i class="fas fa-heartbeat"></i>
+                </div>
+                <h3>Healthcare</h3>
+                <p>Mental health support, medication reminders, and health monitoring assistance.</p>
+            </div>
+            
+            <div class="use-case-card slide-up">
+                <div class="use-case-icon">
+                    <i class="fas fa-briefcase"></i>
+                </div>
+                <h3>Business</h3>
+                <p>Meeting assistance, data analysis, report generation, and workflow automation.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Dashboard -->
+    <section class="section" id="dashboard" style="display: none;">
+        <h2 class="section-title">Your Dashboard</h2>
+        <p class="section-subtitle">Monitor your activity, usage statistics, and customize your AI assistant</p>
+        
+        <div class="dashboard">
+            <div class="dashboard-sidebar">
+                <ul class="dashboard-nav">
+                    <li class="dashboard-nav-item active" data-tab="overview">
+                        <i class="fas fa-chart-line"></i> Overview
+                    </li>
+                    <li class="dashboard-nav-item" data-tab="conversations">
+                        <i class="fas fa-comments"></i> Conversations
+                    </li>
+                    <li class="dashboard-nav-item" data-tab="settings">
+                        <i class="fas fa-cog"></i> Settings
+                    </li>
+                    <li class="dashboard-nav-item" data-tab="privacy">
+                        <i class="fas fa-shield-alt"></i> Privacy
+                    </li>
+                    <li class="dashboard-nav-item" data-tab="billing">
+                        <i class="fas fa-credit-card"></i> Billing
+                    </li>
+                </ul>
+                
+                <div class="user-profile">
+                    <div class="user-avatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="user-name" id="userName">Alex Johnson</div>
+                    <div class="user-role">Premium User</div>
+                </div>
+            </div>
+            
+            <div class="dashboard-main">
+                <div class="dashboard-grid">
+                    <div class="dashboard-card">
+                        <div class="dashboard-card-title">
+                            <span>Total Interactions</span>
+                            <i class="fas fa-comment"></i>
+                        </div>
+                        <div class="dashboard-card-value">1,247</div>
+                        <div class="dashboard-card-desc">+12% from last week</div>
+                    </div>
+                    
+                    <div class="dashboard-card">
+                        <div class="dashboard-card-title">
+                            <span>Voice Commands</span>
+                            <i class="fas fa-microphone"></i>
+                        </div>
+                        <div class="dashboard-card-value">342</div>
+                        <div class="dashboard-card-desc">Most used: "Set reminder"</div>
+                    </div>
+                    
+                    <div class="dashboard-card">
+                        <div class="dashboard-card-title">
+                            <span>Languages Used</span>
+                            <i class="fas fa-globe"></i>
+                        </div>
+                        <div class="dashboard-card-value">3</div>
+                        <div class="dashboard-card-desc">English, Spanish, French</div>
+                    </div>
+                    
+                    <div class="dashboard-card">
+                        <div class="dashboard-card-title">
+                            <span>Satisfaction Score</span>
+                            <i class="fas fa-star"></i>
+                        </div>
+                        <div class="dashboard-card-value">4.8</div>
+                        <div class="dashboard-card-desc">Based on 47 ratings</div>
+                    </div>
+                </div>
+                
+                <div class="activity-chart">
+                    <h3>Activity This Week</h3>
+                    <canvas id="activityChart" style="width: 100%; height: 250px;"></canvas>
+                </div>
+                
+                <div class="dashboard-card" id="settingsTab" style="display: none;">
+                    <h3>AI Behavior Settings</h3>
+                    <div class="settings-list">
+                        <div class="setting-item">
+                            <label>
+                                <input type="checkbox" checked> Personalize responses based on my behavior
+                            </label>
+                        </div>
+                        <div class="setting-item">
+                            <label>
+                                <input type="checkbox" checked> Enable emotion detection
+                            </label>
+                        </div>
+                        <div class="setting-item">
+                            <label>
+                                <input type="checkbox"> Enable camera for emotion analysis
+                            </label>
+                        </div>
+                        <div class="setting-item">
+                            <label>
+                                <input type="checkbox" checked> Save conversation history
+                            </label>
+                        </div>
+                        <div class="setting-item">
+                            <label>
+                                <input type="checkbox"> Auto-translate to my primary language
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Pricing -->
+    <section class="section" id="pricing">
+        <h2 class="section-title">Pricing Plans</h2>
+        <p class="section-subtitle">Choose the perfect plan for your needs. All plans include core AI features.</p>
+        
+        <div class="pricing-grid">
+            <div class="pricing-card slide-up">
+                <h3 class="pricing-title">Free</h3>
+                <div class="pricing-price">$0<span class="pricing-period">/month</span></div>
+                <ul class="pricing-features">
+                    <li class="pricing-feature"><i class="fas fa-check"></i> Basic AI Chat</li>
+                    <li class="pricing-feature"><i class="fas fa-check"></i> 100 messages/month</li>
+                    <li class="pricing-feature"><i class="fas fa-check"></i> Text-only interaction</li>
+                    <li class="pricing-feature"><i class="fas fa-times"></i> Voice Interaction</li>
+                    <li class="pricing-feature"><i class="fas fa-times"></i> Emotion Detection</li>
+                    <li class="pricing-feature"><i class="fas fa-times"></i> Advanced Analytics</li>
+                </ul>
+                <button class="btn-secondary" style="width: 100%;">Get Started</button>
+            </div>
+            
+            <div class="pricing-card slide-up featured">
+                <h3 class="pricing-title">Pro</h3>
+                <div class="pricing-price">$29<span class="pricing-period">/month</span></div>
+                <ul class="pricing-features">
+                    <li class="pricing-feature"><i class="fas fa-check"></i> Advanced AI Chat</li>
+                    <li class="pricing-feature"><i class="fas fa-check"></i> Unlimited messages</li>
+                    <li class="pricing-feature"><i class="fas fa-check"></i> Voice & Text interaction</li>
+                    <li class="pricing-feature"><i class="fas fa-check"></i> Emotion Detection</li>
+                    <li class="pricing-feature"><i class="fas fa-check"></i> 50 languages</li>
+                    <li class="pricing-feature"><i class="fas fa-check"></i> Priority Support</li>
+                </ul>
+                <button class="btn-primary" style="width: 100%; background: white; color: var(--accent);">Get Started</button>
+            </div>
+            
+            <div class="pricing-card slide-up">
+                <h3 class="pricing-title">Enterprise</h3>
+                <div class="pricing-price">Custom</div>
+                <ul class="pricing-features">
+                    <li class="pricing-feature"><i class="fas fa-check"></i> All Pro features</li>
+                    <li class="pricing-feature"><i class="fas fa-check"></i> Custom AI training</li>
+                    <li class="pricing-feature"><i class="fas fa-check"></i> API Access</li>
+                    <li class="pricing-feature"><i class="fas fa-check"></i> White-label solution</li>
+                    <li class="pricing-feature"><i class="fas fa-check"></i> Dedicated support</li>
+                    <li class="pricing-feature"><i class="fas fa-check"></i> SLA Guarantee</li>
+                </ul>
+                <button class="btn-secondary" style="width: 100%;">Contact Sales</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="footer-content">
+            <div class="footer-column">
+                <h3>NEXUS AI</h3>
+                <p>Intelligent robotic assistant powered by cutting-edge artificial intelligence for seamless human-machine interaction.</p>
+                <div style="display: flex; gap: 15px; margin-top: 20px;">
+                    <a href="#" style="color: var(--text-secondary);"><i class="fab fa-twitter"></i></a>
+                    <a href="#" style="color: var(--text-secondary);"><i class="fab fa-linkedin"></i></a>
+                    <a href="#" style="color: var(--text-secondary);"><i class="fab fa-github"></i></a>
+                    <a href="#" style="color: var(--text-secondary);"><i class="fab fa-youtube"></i></a>
+                </div>
+            </div>
+            
+            <div class="footer-column">
+                <h3>Product</h3>
+                <ul class="footer-links">
+                    <li class="footer-link"><a href="#features">Features</a></li>
+                    <li class="footer-link"><a href="#use-cases">Use Cases</a></li>
+                    <li class="footer-link"><a href="#pricing">Pricing</a></li>
+                    <li class="footer-link"><a href="#dashboard">Dashboard</a></li>
+                </ul>
+            </div>
+            
+            <div class="footer-column">
+                <h3>Company</h3>
+                <ul class="footer-links">
+                    <li class="footer-link"><a href="#">About Us</a></li>
+                    <li class="footer-link"><a href="#">Careers</a></li>
+                    <li class="footer-link"><a href="#">Blog</a></li>
+                    <li class="footer-link"><a href="#">Press</a></li>
+                </ul>
+            </div>
+            
+            <div class="footer-column">
+                <h3>Legal</h3>
+                <ul class="footer-links">
+                    <li class="footer-link"><a href="#">Privacy Policy</a></li>
+                    <li class="footer-link"><a href="#">Terms of Service</a></li>
+                    <li class="footer-link"><a href="#">Cookie Policy</a></li>
+                    <li class="footer-link"><a href="#">GDPR Compliance</a></li>
+                </ul>
+            </div>
+        </div>
+        
+        <div class="footer-bottom">
+            <p>&copy; 2023 NEXUS AI. All rights reserved. | <a href="#" style="color: var(--accent);">Contact Us</a></p>
+        </div>
+    </footer>
+
+    <!-- Login Modal -->
+    <div class="modal" id="loginModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Login to NEXUS AI</h3>
+                <button class="modal-close" id="loginModalClose">&times;</button>
+            </div>
+            <form id="loginForm">
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 8px; font-weight: 500;">Email</label>
+                    <input type="email" placeholder="your@email.com" style="width: 100%; padding: 12px 15px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-primary); font-family: 'Inter', sans-serif;">
+                </div>
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 8px; font-weight: 500;">Password</label>
+                    <input type="password" placeholder="••••••••" style="width: 100%; padding: 12px 15px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-primary); font-family: 'Inter', sans-serif;">
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+                    <label><input type="checkbox"> Remember me</label>
+                    <a href="#" style="color: var(--accent); text-decoration: none;">Forgot password?</a>
+                </div>
+                <button type="submit" class="btn-primary" style="width: 100%;">Login</button>
+                <div style="text-align: center; margin-top: 20px; color: var(--text-secondary);">
+                    Don't have an account? <a href="#" style="color: var(--accent); text-decoration: none;">Sign up</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal" id="settingsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">AI Settings</h3>
+                <button class="modal-close" id="settingsModalClose">&times;</button>
+            </div>
+            <div style="margin-bottom: 25px;">
+                <h4 style="margin-bottom: 15px;">Voice Settings</h4>
+                <div style="margin-bottom: 15px;">
+                    <label style="display: block; margin-bottom: 8px;">Voice Type</label>
+                    <select style="width: 100%; padding: 10px 15px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-primary);">
+                        <option>Natural Male</option>
+                        <option>Natural Female</option>
+                        <option>Robotic</option>
+                        <option>Custom</option>
+                    </select>
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <label style="display: block; margin-bottom: 8px;">Speech Rate</label>
+                    <input type="range" min="0.5" max="2" step="0.1" value="1" style="width: 100%;">
+                </div>
+            </div>
+            <div style="margin-bottom: 25px;">
+                <h4 style="margin-bottom: 15px;">Privacy Settings</h4>
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                    <label><input type="checkbox" checked> Allow emotion detection</label>
+                    <label><input type="checkbox" checked> Save conversation history</label>
+                    <label><input type="checkbox"> Allow camera access for emotion analysis</label>
+                    <label><input type="checkbox"> Anonymize my data for training</label>
+                </div>
+            </div>
+            <button class="btn-primary" style="width: 100%;">Save Settings</button>
+        </div>
+    </div>
+
+    <script>
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            // Hide loading screen after 2 seconds
+            setTimeout(() => {
+                document.getElementById('loadingScreen').classList.add('hidden');
+                initializeApp();
+            }, 2000);
+            
+            // Create particle background
+            createParticles();
+        });
+
+        // App initialization
+        function initializeApp() {
+            // Initialize enhanced robot demo
+            initRobotDemo();
+            
+            // Set up event listeners
+            setupEventListeners();
+            
+            // Initialize animated counters
+            initCounters();
+            
+            // Create fake chart
+            initChart();
+            
+            // Show welcome notification
+            setTimeout(() => {
+                showNotification('Welcome to NEXUS AI', 'Your intelligent robotic assistant is ready to help!', 'info');
+            }, 1000);
+        }
+
+        // Create particle background
+        function createParticles() {
+            const container = document.getElementById('particlesContainer');
+            const particleCount = 80;
+            
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = `${Math.random() * 100}%`;
+                particle.style.animationDelay = `${Math.random() * 15}s`;
+                particle.style.animationDuration = `${10 + Math.random() * 20}s`;
+                particle.style.opacity = `${0.1 + Math.random() * 0.3}`;
+                particle.style.width = `${1 + Math.random() * 3}px`;
+                particle.style.height = particle.style.width;
+                container.appendChild(particle);
+            }
+        }
+
+        // Initialize enhanced robot demo with image
+        let robotScale = 1;
+        let robotRotation = 0;
+        let isAnimating = false;
+        let animationInterval = null;
+        
+        function initRobotDemo() {
+            const robotImage = document.getElementById('robotImage');
+            
+            // Preload image to prevent flicker
+            const img = new Image();
+            img.onload = function() {
+                console.log('Robot image loaded successfully');
+            };
+            img.src = robotImage.src;
+        }
+
+        // Setup all event listeners
+        function setupEventListeners() {
+            // Theme toggle
+            document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+            
+            // Mobile menu toggle
+            document.getElementById('mobileMenuBtn').addEventListener('click', () => {
+                document.getElementById('navMenu').classList.toggle('active');
+            });
+            
+            // Navigation links
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const targetId = link.getAttribute('href').substring(1);
+                    if (targetId === 'dashboard') {
+                        showDashboard();
+                    } else {
+                        scrollToSection(targetId);
+                    }
+                    // Close mobile menu if open
+                    document.getElementById('navMenu').classList.remove('active');
+                });
+            });
+            
+            // Dashboard navigation
+            document.querySelectorAll('.dashboard-nav-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    document.querySelectorAll('.dashboard-nav-item').forEach(i => i.classList.remove('active'));
+                    item.classList.add('active');
+                    
+                    // Show appropriate content
+                    const tab = item.getAttribute('data-tab');
+                    document.querySelectorAll('.dashboard-card, .activity-chart').forEach(el => {
+                        el.style.display = 'block';
+                    });
+                    if (tab !== 'overview') {
+                        document.getElementById('settingsTab').style.display = 'block';
+                    }
+                });
+            });
+            
+            // Chat mode buttons
+            document.querySelectorAll('.chat-mode-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.chat-mode-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    const mode = btn.getAttribute('data-mode');
+                    showNotification(`Switched to ${mode} mode`, `Now interacting via ${mode}`, 'info');
+                });
+            });
+            
+            // Chat history items
+            document.querySelectorAll('.chat-history-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    document.querySelectorAll('.chat-history-item').forEach(i => i.classList.remove('active'));
+                    item.classList.add('active');
+                    
+                    // Load conversation
+                    const conversationTitle = item.querySelector('div').textContent;
+                    loadConversation(conversationTitle);
+                });
+            });
+            
+            // Robot controls
+            document.getElementById('zoomInBtn').addEventListener('click', () => {
+                robotScale = Math.min(2, robotScale + 0.1);
+                updateRobotTransform();
+            });
+            
+            document.getElementById('zoomOutBtn').addEventListener('click', () => {
+                robotScale = Math.max(0.5, robotScale - 0.1);
+                updateRobotTransform();
+            });
+            
+            document.getElementById('rotateLeftBtn').addEventListener('click', () => {
+                robotRotation -= 15;
+                updateRobotTransform();
+            });
+            
+            document.getElementById('rotateRightBtn').addEventListener('click', () => {
+                robotRotation += 15;
+                updateRobotTransform();
+            });
+            
+            document.getElementById('animateRobotBtn').addEventListener('click', toggleRobotAnimation);
+            document.getElementById('interactRobotBtn').addEventListener('click', interactWithRobot);
+            
+            // Buttons
+            document.getElementById('startChatBtn').addEventListener('click', startChat);
+            document.getElementById('tryDemoBtn').addEventListener('click', tryDemo);
+            document.getElementById('watchVideoBtn').addEventListener('click', watchVideo);
+            document.getElementById('loginBtn').addEventListener('click', () => {
+                document.getElementById('loginModal').classList.add('active');
+            });
+            document.getElementById('userBtn').addEventListener('click', () => {
+                showDashboard();
+            });
+            document.getElementById('notificationBtn').addEventListener('click', showNotifications);
+            
+            // Chat buttons
+            document.getElementById('sendBtn').addEventListener('click', sendMessage);
+            document.getElementById('voiceBtn').addEventListener('click', toggleVoiceInput);
+            document.getElementById('emotionBtn').addEventListener('click', toggleEmotionDetection);
+            document.getElementById('attachBtn').addEventListener('click', attachFile);
+            
+            // Chat input - send on Enter (but not Shift+Enter)
+            document.getElementById('chatInput').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+            
+            // Modal close buttons
+            document.getElementById('loginModalClose').addEventListener('click', () => {
+                document.getElementById('loginModal').classList.remove('active');
+            });
+            document.getElementById('settingsModalClose').addEventListener('click', () => {
+                document.getElementById('settingsModal').classList.remove('active');
+            });
+            
+            // Close modals when clicking outside
+            document.querySelectorAll('.modal').forEach(modal => {
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) {
+                        modal.classList.remove('active');
+                    }
+                });
+            });
+            
+            // Login form submission
+            document.getElementById('loginForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                document.getElementById('loginModal').classList.remove('active');
+                document.getElementById('loginBtn').textContent = 'Alex J.';
+                document.getElementById('loginBtn').classList.add('user-btn');
+                document.getElementById('loginBtn').classList.remove('login-btn');
+                showNotification('Login successful', 'Welcome back, Alex!', 'success');
+            });
+        }
+
+        // Update robot transform
+        function updateRobotTransform() {
+            const robotImage = document.getElementById('robotImage');
+            robotImage.style.transform = `scale(${robotScale}) rotate(${robotRotation}deg)`;
+        }
+
+        // Toggle robot animation
+        function toggleRobotAnimation() {
+            const robotImage = document.getElementById('robotImage');
+            const animateBtn = document.getElementById('animateRobotBtn');
+            
+            if (isAnimating) {
+                // Stop animation
+                clearInterval(animationInterval);
+                robotImage.style.animation = 'robotFloat 3s ease-in-out infinite';
+                animateBtn.innerHTML = '<i class="fas fa-play"></i>';
+                animateBtn.style.background = 'var(--glass)';
+                showNotification('Animation stopped', 'Robot movement paused', 'info');
+            } else {
+                // Start enhanced animation
+                robotImage.style.animation = 'none';
+                
+                let waveCount = 0;
+                animationInterval = setInterval(() => {
+                    const waveAmount = Math.sin(waveCount * 0.5) * 10;
+                    const bounceAmount = Math.abs(Math.sin(waveCount * 0.3)) * 10;
+                    robotImage.style.transform = `scale(${robotScale}) rotate(${robotRotation + waveAmount}deg) translateY(${-bounceAmount}px)`;
+                    waveCount += 0.1;
+                }, 50);
+                
+                animateBtn.innerHTML = '<i class="fas fa-pause"></i>';
+                animateBtn.style.background = 'var(--accent)';
+                showNotification('Animation started', 'Robot is now in interactive mode', 'success');
+            }
+            
+            isAnimating = !isAnimating;
+        }
+
+        // Interact with robot
+        function interactWithRobot() {
+            const robotImage = document.getElementById('robotImage');
+            const interactBtn = document.getElementById('interactRobotBtn');
+            
+            // Add interactive animation
+            robotImage.style.transition = 'all 0.3s var(--easing)';
+            robotImage.style.transform = `scale(${robotScale * 1.2}) rotate(${robotRotation}deg)`;
+            interactBtn.style.background = 'var(--success)';
+            
+            // Show interactive message
+            showNotification('Robot Interaction', 'NEXUS AI is now actively listening to your commands', 'success');
+            
+            // Reset after interaction
+            setTimeout(() => {
+                robotImage.style.transform = `scale(${robotScale}) rotate(${robotRotation}deg)`;
+                interactBtn.style.background = 'var(--glass)';
+            }, 500);
+        }
+
+        // Initialize animated counters
+        function initCounters() {
+            const counters = [
+                { element: document.getElementById('usersCount'), target: 12500, duration: 2000 },
+                { element: document.getElementById('languagesCount'), target: 57, duration: 2000 },
+                { element: document.getElementById('accuracyCount'), target: 99.2, duration: 2000 },
+                { element: document.getElementById('responseTime'), target: 0.18, duration: 2000 }
+            ];
+            
+            counters.forEach(counter => {
+                animateCounter(counter.element, counter.target, counter.duration);
+            });
+        }
+
+        function animateCounter(element, target, duration) {
+            const start = parseFloat(element.textContent) || 0;
+            const increment = target / (duration / 16); // 60fps
+            let current = start;
+            
+            const timer = setInterval(() => {
+                current += increment;
+                if (current >= target) {
+                    element.textContent = target % 1 === 0 ? Math.round(target) : target.toFixed(1);
+                    if (element.id === 'responseTime') element.textContent += 's';
+                    clearInterval(timer);
+                } else {
+                    element.textContent = current % 1 === 0 ? Math.round(current) : current.toFixed(1);
+                    if (element.id === 'responseTime') element.textContent += 's';
+                }
+            }, 16);
+        }
+
+        // Initialize chart
+        function initChart() {
+            const canvas = document.getElementById('activityChart');
+            if (!canvas) return;
+            
+            const ctx = canvas.getContext('2d');
+            
+            // Create gradient
+            const gradient = ctx.createLinearGradient(0, 0, 0, 300);
+            gradient.addColorStop(0, 'rgba(255, 77, 0, 0.4)');
+            gradient.addColorStop(1, 'rgba(255, 77, 0, 0.05)');
+            
+            // Draw a simple chart
+            const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+            const data = [12, 19, 8, 15, 22, 18, 24];
+            
+            // Draw chart area
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.moveTo(30, 250);
+            
+            for (let i = 0; i < days.length; i++) {
+                const x = 30 + (i * 50);
+                const y = 250 - (data[i] * 8);
+                ctx.lineTo(x, y);
+            }
+            
+            ctx.lineTo(30 + (6 * 50), 250);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Draw line
+            ctx.strokeStyle = '#FF4D00';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            
+            for (let i = 0; i < days.length; i++) {
+                const x = 30 + (i * 50);
+                const y = 250 - (data[i] * 8);
+                
+                if (i === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+                
+                // Draw points
+                ctx.fillStyle = '#FF4D00';
+                ctx.beginPath();
+                ctx.arc(x, y, 4, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            ctx.stroke();
+            
+            // Draw labels
+            ctx.fillStyle = 'var(--text-secondary)';
+            ctx.font = '12px Inter';
+            ctx.textAlign = 'center';
+            
+            for (let i = 0; i < days.length; i++) {
+                const x = 30 + (i * 50);
+                ctx.fillText(days[i], x, 270);
+                ctx.fillText(data[i], x, 250 - (data[i] * 8) - 10);
+            }
+        }
+
+        // Application functions
+        function toggleTheme() {
+            const currentTheme = document.body.getAttribute('data-theme') || 'dark';
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            document.body.setAttribute('data-theme', newTheme);
+            document.getElementById('themeToggle').innerHTML = newTheme === 'dark' ? '<i class="fas fa-moon"></i>' : '<i class="fas fa-sun"></i>';
+            
+            showNotification(`Switched to ${newTheme} mode`, `Interface updated to ${newTheme} theme`, 'info');
+        }
+
+        function scrollToSection(sectionId) {
+            const section = document.getElementById(sectionId);
+            if (section) {
+                window.scrollTo({
+                    top: section.offsetTop - 80,
+                    behavior: 'smooth'
+                });
+            }
+        }
+
+        function showDashboard() {
+            scrollToSection('dashboard');
+            document.getElementById('dashboard').style.display = 'block';
+            document.getElementById('chatSection').style.display = 'none';
+        }
+
+        function startChat() {
+            scrollToSection('features');
+            document.getElementById('chatSection').style.display = 'block';
+            document.getElementById('dashboard').style.display = 'none';
+            document.getElementById('chatInput').focus();
+        }
+
+        function tryDemo() {
+            startChat();
+            // Add a demo message
+            setTimeout(() => {
+                addMessage("Hello! I'm NEXUS AI. Try asking me anything - I can help with translation, recommendations, calculations, or just chat!", 'ai');
+                showNotification('Demo started', 'Try chatting with the AI assistant', 'info');
+            }, 500);
+        }
+
+        function watchVideo() {
+            showNotification('Video player', 'This would open a demo video in a real implementation', 'info');
+        }
+
+        function showNotifications() {
+            showNotification('New feature update', 'Emotion detection has been improved with 95% accuracy', 'info');
+            showNotification('Weekly report ready', 'Your activity summary is available in dashboard', 'info');
+            showNotification('Voice recognition updated', 'Now supports 5 additional languages', 'success');
+        }
+
+        function loadConversation(title) {
+            const messages = document.getElementById('chatMessages');
+            messages.innerHTML = '';
+            
+            // Add conversation based on title
+            if (title.includes('Technical Support')) {
+                addMessage("Hello! I'm NEXUS AI technical support. How can I assist you today?", 'ai');
+                addMessage("My robot is making a weird noise when it moves. Can you help?", 'user');
+                addMessage("I'd be happy to help! First, could you describe the sound? Is it a grinding, clicking, or whirring noise?", 'ai');
+            } else if (title.includes('Language Translation')) {
+                addMessage("Hi! I can help with translation between 50+ languages. What would you like to translate?", 'ai');
+                addMessage("Can you translate 'Hello, how are you today?' to Spanish?", 'user');
+                addMessage("¡Hola! ¿Cómo estás hoy? Would you like me to translate anything else?", 'ai');
+            } else {
+                addMessage("Hello! I'm NEXUS AI. How can I help you today?", 'ai');
+            }
+            
+            showNotification(`Loaded: ${title}`, 'Conversation history loaded', 'info');
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            
+            if (message) {
+                // Add user message
+                addMessage(message, 'user');
+                input.value = '';
+                
+                // Simulate AI thinking with robot interaction
+                interactWithRobot();
+                
+                setTimeout(() => {
+                    const response = generateAIResponse(message);
+                    addMessage(response, 'ai');
+                    
+                    // Update emotion detection based on message content
+                    updateEmotionDetection(message);
+                }, 1000 + Math.random() * 1000);
+            }
+        }
+
+        function generateAIResponse(message) {
+            const lowerMessage = message.toLowerCase();
+            const responses = [
+                "I understand. Could you provide more details so I can assist you better?",
+                "That's an interesting question. Based on my analysis, I would recommend...",
+                "I can help with that! Let me process your request and provide the best solution.",
+                "Thank you for sharing that. From my database, here's what I found relevant to your query.",
+                "Based on your preferences and past interactions, I think you might find this helpful...",
+                "I've analyzed your request and here are my recommendations...",
+                "That's a great question! Let me break down the answer for you.",
+                "I understand what you're asking. Here's the information you requested."
+            ];
+            
+            // Specialized responses based on content
+            if (lowerMessage.includes('translate') || lowerMessage.includes('language')) {
+                return "I can translate that for you! I support 50+ languages with cultural context awareness. Which language would you like to translate to?";
+            } else if (lowerMessage.includes('weather') || lowerMessage.includes('temperature')) {
+                return "I can check the weather for you! Based on your location (or you can specify a location), I can provide current conditions and forecasts.";
+            } else if (lowerMessage.includes('remind') || lowerMessage.includes('schedule')) {
+                return "I can set a reminder for you! Just tell me what you need to be reminded about and when.";
+            } else if (lowerMessage.includes('joke') || lowerMessage.includes('funny')) {
+                const jokes = [
+                    "Why don't robots have any brothers? Because they have trans-sisters!",
+                    "What do you call a robot that always takes the longest route? R2-detour!",
+                    "Why was the robot so tired after the party? Because it had a hardware!"
+                ];
+                return jokes[Math.floor(Math.random() * jokes.length)];
+            } else if (lowerMessage.includes('help') || lowerMessage.includes('support')) {
+                return "I'm here to help! I can assist with translations, calculations, recommendations, information lookup, scheduling, and much more. What specific help do you need?";
+            } else if (lowerMessage.includes('hello') || lowerMessage.includes('hi ')) {
+                return "Hello! I'm NEXUS AI, your intelligent assistant. How can I help you today?";
+            }
+            
+            return responses[Math.floor(Math.random() * responses.length)];
+        }
+
+        function addMessage(text, sender) {
+            const messages = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}`;
+            
+            const now = new Date();
+            const timeString = now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+            
+            messageDiv.innerHTML = `${text}<div class="message-time">${timeString}</div>`;
+            messages.appendChild(messageDiv);
+            
+            // Scroll to bottom
+            messages.scrollTop = messages.scrollHeight;
+            
+            // Update conversation history
+            if (sender === 'user') {
+                updateConversationHistory(text);
+            }
+        }
+
+        function updateConversationHistory(lastMessage) {
+            const historyList = document.getElementById('chatHistory');
+            const now = new Date();
+            const dateString = now.toLocaleDateString([], {month: 'short', day: 'numeric'});
+            const timeString = now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+            
+            // Create new history item
+            const historyItem = document.createElement('li');
+            historyItem.className = 'chat-history-item active';
+            historyItem.innerHTML = `
+                <div>${lastMessage.substring(0, 30)}${lastMessage.length > 30 ? '...' : ''}</div>
+                <div class="chat-history-date">Today, ${timeString}</div>
+            `;
+            
+            // Make all items inactive
+            document.querySelectorAll('.chat-history-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            
+            // Add new item at the top
+            historyList.insertBefore(historyItem, historyList.firstChild);
+            
+            // Limit to 10 items
+            if (historyList.children.length > 10) {
+                historyList.removeChild(historyList.lastChild);
+            }
+            
+            // Add click event
+            historyItem.addEventListener('click', () => {
+                document.querySelectorAll('.chat-history-item').forEach(i => i.classList.remove('active'));
+                historyItem.classList.add('active');
+                loadConversation(lastMessage.substring(0, 30));
+            });
+        }
+
+        function toggleVoiceInput() {
+            const voiceBtn = document.getElementById('voiceBtn');
+            voiceBtn.classList.toggle('active');
+            
+            if (voiceBtn.classList.contains('active')) {
+                showNotification('Voice input activated', 'Speak now - I\'m listening!', 'info');
+                // Simulate voice recognition
+                setTimeout(() => {
+                    const voiceResponses = [
+                        "Hello how are you today",
+                        "Set a reminder for my meeting at 3 PM",
+                        "Translate hello to Spanish",
+                        "What's the weather like today",
+                        "Tell me a joke"
+                    ];
+                    const simulatedInput = voiceResponses[Math.floor(Math.random() * voiceResponses.length)];
+                    document.getElementById('chatInput').value = simulatedInput;
+                    showNotification('Voice recognized', `"${simulatedInput}"`, 'success');
+                }, 1500);
+            } else {
+                showNotification('Voice input deactivated', 'Voice recognition stopped', 'info');
+            }
+        }
+
+        function toggleEmotionDetection() {
+            const emotionBtn = document.getElementById('emotionBtn');
+            emotionBtn.classList.toggle('active');
+            
+            if (emotionBtn.classList.contains('active')) {
+                showNotification('Emotion detection enabled', 'Now analyzing emotional context', 'info');
+            } else {
+                showNotification('Emotion detection disabled', 'Emotional analysis turned off', 'info');
+            }
+        }
+
+        function updateEmotionDetection(message) {
+            const lowerMessage = message.toLowerCase();
+            const emotionElement = document.querySelector('.emotion-detection');
+            const emotionIcon = emotionElement.querySelector('.emotion-icon');
+            const emotionText = emotionElement.querySelector('span');
+            
+            // Determine emotion based on message content
+            let emotion = 'neutral';
+            let iconClass = 'emotion-neutral';
+            let icon = 'fa-meh';
+            
+            const happyWords = ['happy', 'great', 'good', 'excited', 'love', 'awesome', 'thank'];
+            const sadWords = ['sad', 'bad', 'angry', 'upset', 'frustrated', 'hate', 'disappointed'];
+            
+            if (happyWords.some(word => lowerMessage.includes(word))) {
+                emotion = 'happy';
+                iconClass = 'emotion-happy';
+                icon = 'fa-smile';
+            } else if (sadWords.some(word => lowerMessage.includes(word))) {
+                emotion = 'sad';
+                iconClass = 'emotion-sad';
+                icon = 'fa-frown';
+            }
+            
+            // Update emotion display
+            emotionIcon.className = `emotion-icon ${iconClass}`;
+            emotionIcon.innerHTML = `<i class="fas ${icon}"></i>`;
+            emotionText.textContent = `Emotion: ${emotion.charAt(0).toUpperCase() + emotion.slice(1)}`;
+            
+            // Add animation
+            emotionElement.style.transform = 'scale(1.1)';
+            setTimeout(() => {
+                emotionElement.style.transform = 'scale(1)';
+            }, 300);
+        }
+
+        function attachFile() {
+            showNotification('File attachment', 'In a real implementation, this would open a file picker', 'info');
+        }
+
+        function showNotification(title, message, type = 'info') {
+            const container = document.getElementById('notificationContainer');
+            const notification = document.createElement('div');
+            notification.className = 'notification';
+            
+            let icon = 'fa-info-circle';
+            if (type === 'success') icon = 'fa-check-circle';
+            if (type === 'error') icon = 'fa-exclamation-circle';
+            if (type === 'warning') icon = 'fa-exclamation-triangle';
+            
+            notification.innerHTML = `
+                <div class="notification-icon">
+                    <i class="fas ${icon}"></i>
+                </div>
+                <div class="notification-content">
+                    <h4>${title}</h4>
+                    <p>${message}</p>
+                </div>
+            `;
+            
+            container.appendChild(notification);
+            
+            // Trigger animation
+            setTimeout(() => {
+                notification.classList.add('show');
+            }, 10);
+            
+            // Auto-remove after 5 seconds
+            setTimeout(() => {
+                notification.classList.remove('show');
+                setTimeout(() => {
+                    if (notification.parentNode) {
+                        notification.parentNode.removeChild(notification);
+                    }
+                }, 300);
+            }, 5000);
+            
+            // Update notification badge
+            const badge = document.getElementById('notificationBadge');
+            if (badge && badge.classList.contains('hidden')) {
+                badge.classList.remove('hidden');
+                badge.textContent = '1';
+            } else if (badge) {
+                const count = parseInt(badge.textContent) + 1;
+                badge.textContent = count > 9 ? '9+' : count.toString();
+            }
+        }
+    </script>
+</body>
+</html>
